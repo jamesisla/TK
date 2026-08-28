@@ -1,0 +1,37 @@
+# ── Entorno y Secretos ───────────────────────
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ── Go Binarios y Compilación ────────────────
+/trueka
+/trueka-admin
+/app
+/admin
+*.exe
+*.test
+bin/
+dist/
+
+# ── Uploads de Usuarios (Imágenes dinámicas) ─
+web/static/uploads/*
+!web/static/uploads/.gitkeep
+
+# ── Bases de Datos Locales / Backups ────────
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ── Sistema Operativo y Editores ────────────
+.DS_Store
+Thumbs.db
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*.log
