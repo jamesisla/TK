@@ -78,6 +78,10 @@
             <span class="nav-icon">🔄</span>
             <span class="nav-label">Propuestas de Trueke</span>
           </button>
+          <button class="nav-tab" data-tab="tab-analytics">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label">Analítica & Tendencias</span>
+          </button>
           <button class="nav-tab" data-tab="tab-system">
             <span class="nav-icon">⚡</span>
             <span class="nav-label">Control API & Sistema</span>
@@ -451,6 +455,127 @@
                 <strong>Iniciar Módulo Admin (Puerto 3006):</strong>
                 <pre><code>go run .\cmd\admin</code></pre>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: ANALÍTICA & TENDENCIAS -->
+        <section id="tab-analytics" class="admin-tab-content">
+          <div class="tab-header">
+            <div>
+              <h2>📊 Analítica de Visitas & Tendencias de Trueque</h2>
+              <p class="tab-subtitle">Tráfico en tiempo real, canales de adquisición, comparativa Oferta vs Demanda y artículos con mayor interés.</p>
+            </div>
+            <div class="tab-actions">
+              <button id="btnRefreshAnalytics" class="btn btn-outline-clean">
+                <span>🔄 Actualizar Métricas</span>
+              </button>
+              <button id="btnPurgeAnalytics" class="btn btn-danger-soft" title="Vaciar registro de analítica">
+                <span>🗑️ Vaciar Datos</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Top Metric Cards -->
+          <div class="analytics-kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon">👁️</div>
+              <div class="kpi-data">
+                <span class="kpi-label">Visitas Totales</span>
+                <strong class="kpi-value" id="kpiTotalVisits">-</strong>
+                <small class="kpi-sub" id="kpiBounceRate">Rebote: -%</small>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon">👤</div>
+              <div class="kpi-data">
+                <span class="kpi-label">Usuarios Únicos</span>
+                <strong class="kpi-value" id="kpiUniqueUsers">-</strong>
+                <small class="kpi-sub" id="kpiAvgDuration">Duración: ~84s</small>
+              </div>
+            </div>
+
+            <div class="kpi-card kpi-card-live">
+              <div class="kpi-icon">🟢</div>
+              <div class="kpi-data">
+                <span class="kpi-label">En Vivo (Últ. 15m)</span>
+                <strong class="kpi-value text-success" id="kpiLiveVisitors">-</strong>
+                <small class="kpi-sub">Navegando ahora</small>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon">🔄</div>
+              <div class="kpi-data">
+                <span class="kpi-label">Éxito de Trueques</span>
+                <strong class="kpi-value text-accent" id="kpiTradeSuccessRate">-%</strong>
+                <small class="kpi-sub" id="kpiTradesCount">- concretados</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Barter Market Trends (Oferta vs Demanda) -->
+          <div class="cms-card" style="margin-top: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 8px;">
+              <div>
+                <h3 style="margin: 0; font-size: 1.15rem;">⚖️ Tendencias de Trueque: Oferta vs Demanda por Categoría</h3>
+                <p class="text-muted" style="margin: 4px 0 0 0; font-size: 0.85rem;">Compara qué artículos se publican en el catálogo vs qué categorías buscan los usuarios a cambio.</p>
+              </div>
+              <span class="badge badge-accent">Inteligencia de Mercado Trueka</span>
+            </div>
+            <div id="barterTrendsContainer" class="barter-trends-list">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Grid: Tráfico, Canales y Dispositivos -->
+          <div class="analytics-subgrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; margin-top: 1.5rem;">
+            <!-- Canales de Tráfico -->
+            <div class="cms-card">
+              <h3>🌐 Canales de Procedencia</h3>
+              <p class="text-muted" style="font-size: 0.82rem;">De dónde llegan los visitantes (Redes, Búsqueda, Directo):</p>
+              <div id="analyticsReferrersList" class="breakdown-list"></div>
+            </div>
+
+            <!-- Dispositivos y Navegadores -->
+            <div class="cms-card">
+              <h3>📱 Dispositivos & Plataformas</h3>
+              <p class="text-muted" style="font-size: 0.82rem;">Distribución de dispositivos y sistemas operativos:</p>
+              <div id="analyticsDevicesList" class="breakdown-list"></div>
+            </div>
+
+            <!-- Ciudades y Regiones -->
+            <div class="cms-card">
+              <h3>📍 Ciudades con Mayor Actividad</h3>
+              <p class="text-muted" style="font-size: 0.82rem;">Ubicaciones geográficas de usuarios:</p>
+              <div id="analyticsCitiesList" class="breakdown-list"></div>
+            </div>
+          </div>
+
+          <!-- Tabla de Visitas Recientes en Vivo -->
+          <div class="cms-card" style="margin-top: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 8px;">
+              <h3 style="margin: 0;">⚡ Registro de Visitas en Tiempo Real</h3>
+              <span class="text-muted" style="font-size: 0.82rem;" id="visitsCountText">Mostrando últimas 50 visitas</span>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table-clean" id="tableVisits">
+                <thead>
+                  <tr>
+                    <th>Fecha / Hora</th>
+                    <th>Página / Publicación</th>
+                    <th>Procedencia</th>
+                    <th>Dispositivo / SO</th>
+                    <th>Ubicación</th>
+                    <th>IP</th>
+                  </tr>
+                </thead>
+                <tbody id="visitsTableBody">
+                  <tr><td colspan="6" class="text-center text-muted">Cargando registro de visitas...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </section>

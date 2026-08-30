@@ -674,6 +674,180 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (btnRefreshProposals) btnRefreshProposals.addEventListener('click', loadProposals);
 
+  // ----------------------------------------------------
+  // Analytics & Barter Trends Module
+  // ----------------------------------------------------
+  const btnRefreshAnalytics = document.getElementById('btnRefreshAnalytics');
+  const btnPurgeAnalytics = document.getElementById('btnPurgeAnalytics');
+
+  async function loadAnalytics() {
+    try {
+      const [resSummary, resVisits] = await Promise.all([
+        fetch('/api/admin/analytics/summary', { credentials: 'include', headers: getAuthHeaders() }),
+        fetch('/api/admin/analytics/visits?limit=50', { credentials: 'include', headers: getAuthHeaders() })
+      ]);
+
+      if (resSummary.ok) {
+        const json = await resSummary.json();
+        if (json.success && json.data) {
+          renderAnalyticsKPIs(json.data);
+          renderBarterTrends(json.data.barterTrends || []);
+          renderBreakdowns(json.data);
+        }
+      }
+
+      if (resVisits.ok) {
+        const jsonVisits = await resVisits.json();
+        if (jsonVisits.success && jsonVisits.data) {
+          renderVisitsTable(jsonVisits.data);
+        }
+      }
+    } catch (err) {
+      console.warn('Error loading analytics:', err);
+    }
+  }
+
+  function renderAnalyticsKPIs(data) {
+    const kpiTotalVisits = document.getElementById('kpiTotalVisits');
+    const kpiBounceRate = document.getElementById('kpiBounceRate');
+    const kpiUniqueUsers = document.getElementById('kpiUniqueUsers');
+    const kpiAvgDuration = document.getElementById('kpiAvgDuration');
+    const kpiLiveVisitors = document.getElementById('kpiLiveVisitors');
+    const kpiTradeSuccessRate = document.getElementById('kpiTradeSuccessRate');
+    const kpiTradesCount = document.getElementById('kpiTradesCount');
+
+    if (kpiTotalVisits) kpiTotalVisits.textContent = (data.totalVisits || 0).toLocaleString();
+    if (kpiBounceRate) kpiBounceRate.textContent = `Rebote: ${data.bounceRate || 0}%`;
+    if (kpiUniqueUsers) kpiUniqueUsers.textContent = (data.uniqueVisitors || 0).toLocaleString();
+    if (kpiAvgDuration) kpiAvgDuration.textContent = `Duración: ~${data.avgDurationSec || 84}s`;
+    if (kpiLiveVisitors) kpiLiveVisitors.textContent = `${data.liveVisitors || 1} activos`;
+    if (kpiTradeSuccessRate) kpiTradeSuccessRate.textContent = `${data.tradeSuccessRate || 0}%`;
+    if (kpiTradesCount) kpiTradesCount.textContent = `${data.totalTradesDone || 0} concretados`;
+  }
+
+  function renderBarterTrends(trends) {
+    const container = document.getElementById('barterTrendsContainer');
+    if (!container) return;
+
+    if (!trends || trends.length === 0) {
+      container.innerHTML = '<p class="text-muted" style="padding: 1rem; text-align: center;">No hay suficientes datos de trueque aún.</p>';
+      return;
+    }
+
+    const maxVal = Math.max(...trends.map(t => Math.max(t.offered, t.sought)), 1);
+
+    container.innerHTML = trends.map(t => {
+      const offeredPct = Math.round((t.offered / maxVal) * 100);
+      const soughtPct = Math.round((t.sought / maxVal) * 100);
+
+      return `
+        <div class="barter-trend-row">
+          <div class="trend-cat-name">
+            <strong>${escapeHtml(t.category)}</strong>
+          </div>
+          <div class="trend-bars-wrap">
+            <div class="trend-bar-row">
+              <span class="trend-bar-label text-success">📦 Ofrecido: ${t.offered}</span>
+              <div class="trend-bar-track">
+                <div class="trend-bar-fill fill-offered" style="width: ${Math.max(offeredPct, 8)}%;"></div>
+              </div>
+            </div>
+            <div class="trend-bar-row">
+              <span class="trend-bar-label text-accent">🔍 Buscado: ${t.sought}</span>
+              <div class="trend-bar-track">
+                <div class="trend-bar-fill fill-sought" style="width: ${Math.max(soughtPct, 8)}%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderBreakdowns(data) {
+    const refContainer = document.getElementById('analyticsReferrersList');
+    const devContainer = document.getElementById('analyticsDevicesList');
+    const cityContainer = document.getElementById('analyticsCitiesList');
+
+    const renderList = (items, target) => {
+      if (!target) return;
+      if (!items || items.length === 0) {
+        target.innerHTML = '<p class="text-muted" style="font-size: 0.8rem; padding: 0.5rem 0;">Sin datos registrados</p>';
+        return;
+      }
+      target.innerHTML = items.map(item => `
+        <div class="breakdown-item">
+          <span class="breakdown-name">${escapeHtml(item.name)}</span>
+          <div class="breakdown-bar-wrap">
+            <div class="breakdown-bar" style="width: ${Math.max(item.percentage, 5)}%;"></div>
+          </div>
+          <span class="breakdown-count">${item.count} (${item.percentage}%)</span>
+        </div>
+      `).join('');
+    };
+
+    renderList(data.topReferrers, refContainer);
+    renderList(data.deviceBreakdown, devContainer);
+    renderList(data.cityBreakdown, cityContainer);
+  }
+
+  function renderVisitsTable(visits) {
+    const tbody = document.getElementById('visitsTableBody');
+    if (!tbody) return;
+
+    if (!visits || visits.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No se registran visitas aún.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = visits.map(v => {
+      const dateStr = new Date(v.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' ' + new Date(v.createdAt).toLocaleDateString([], { day: '2-digit', month: '2-digit' });
+      return `
+        <tr>
+          <td><code style="font-size: 0.78rem;">${dateStr}</code></td>
+          <td><strong>${escapeHtml(v.path)}</strong></td>
+          <td><span class="badge badge-clean">${escapeHtml(v.referrerDomain || 'Directo')}</span></td>
+          <td>${escapeHtml(v.deviceType)} • ${escapeHtml(v.browser)} (${escapeHtml(v.os)})</td>
+          <td>📍 ${escapeHtml(v.city || 'Santiago')}, ${escapeHtml(v.country || 'CL')}</td>
+          <td><code style="font-size: 0.75rem; color: #64748b;">${escapeHtml(v.ip || '127.0.0.1')}</code></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  if (btnRefreshAnalytics) btnRefreshAnalytics.addEventListener('click', () => {
+    loadAnalytics();
+    showToast('Métricas de analítica actualizadas', 'success');
+  });
+
+  if (btnPurgeAnalytics) btnPurgeAnalytics.addEventListener('click', async () => {
+    if (!confirm('¿Estás seguro de que deseas vaciar el historial de analítica y visitas?')) return;
+    try {
+      const res = await fetch('/api/admin/analytics/purge', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        credentials: 'include'
+      });
+      if (res.ok) {
+        showToast('Historial de analítica vaciado correctamente', 'success');
+        loadAnalytics();
+      } else {
+        showToast('Error al vaciar analítica (verifica tu contraseña de admin)', 'danger');
+      }
+    } catch (e) {
+      showToast('Error de conexión', 'danger');
+    }
+  });
+
+  // Load analytics when switching to tab-analytics
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      if (tab.dataset.tab === 'tab-analytics') {
+        loadAnalytics();
+      }
+    });
+  });
+
   // Toast Helper
   function showToast(message, type = 'info') {
     const container = document.getElementById('adminToastContainer');
@@ -701,3 +875,4 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/'/g, '&#039;');
   }
 });
+

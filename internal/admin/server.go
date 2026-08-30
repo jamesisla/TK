@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jamesisla/TK/internal/handler"
 	"github.com/jamesisla/TK/internal/model"
 	"github.com/jamesisla/TK/internal/store"
 	"github.com/gofiber/fiber/v2"
@@ -346,6 +347,20 @@ func RegisterAdminRoutes(app *fiber.App, st *store.Store, cfgStore *store.Config
 			"data":    allProposals,
 		})
 	})
+
+	// 6. Analytics & Trends Endpoints
+	dataDir := filepath.Join(baseDir, "data")
+	vStore, _ := store.NewVisitStore(dataDir)
+	analyticsH := handler.NewAnalyticsHandler(vStore, st)
+
+	// Public track endpoint (also available at /api/analytics/track)
+	app.Post("/api/analytics/track", analyticsH.Track)
+	api.Post("/analytics/track", analyticsH.Track)
+
+	// Admin analytics endpoints
+	api.Get("/analytics/summary", analyticsH.GetSummary)
+	api.Get("/analytics/visits", analyticsH.GetVisits)
+	api.Post("/analytics/purge", adminAuthRequired, analyticsH.Purge)
 }
 
 func Run() {

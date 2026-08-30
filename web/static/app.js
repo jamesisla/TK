@@ -31,6 +31,47 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentUserHandle = getOrCreateUserHandle();
   let savedWhatsApp = localStorage.getItem('trueka_user_whatsapp') || '';
 
+  // ----------------------------------------------------
+  // Analytics & Traffic Tracking Beacon
+  // ----------------------------------------------------
+  function trackPageView() {
+    try {
+      let visitorId = localStorage.getItem('trueka_vid');
+      if (!visitorId) {
+        visitorId = 'v_' + Math.random().toString(36).substring(2, 11) + Date.now().toString(36);
+        localStorage.setItem('trueka_vid', visitorId);
+      }
+
+      let sessionId = sessionStorage.getItem('trueka_sid');
+      if (!sessionId) {
+        sessionId = 's_' + Math.random().toString(36).substring(2, 11) + Date.now().toString(36);
+        sessionStorage.setItem('trueka_sid', sessionId);
+      }
+
+      const payload = {
+        visitorId,
+        sessionId,
+        path: window.location.pathname + window.location.search,
+        pageTitle: document.title || 'Trueka',
+        referrer: document.referrer || '',
+        deviceType: /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : (/iPad|Tablet/i.test(navigator.userAgent) ? 'Tablet' : 'Desktop'),
+        browser: /Chrome/.test(navigator.userAgent) ? 'Chrome' : (/Safari/.test(navigator.userAgent) ? 'Safari' : (/Firefox/.test(navigator.userAgent) ? 'Firefox' : 'Otro')),
+        os: /Android/.test(navigator.userAgent) ? 'Android' : (/iPhone|iPad/.test(navigator.userAgent) ? 'iOS' : (/Windows/.test(navigator.userAgent) ? 'Windows' : (/Macintosh/.test(navigator.userAgent) ? 'macOS' : 'Linux'))),
+        durationSec: 45
+      };
+
+      fetch('/api/analytics/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  // Record initial pageview
+  trackPageView();
+
+
   // DOM Elements
   const productGrid = document.getElementById('productGrid');
   const resultsCount = document.getElementById('resultsCount');
